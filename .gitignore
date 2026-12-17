@@ -1,22 +1,16 @@
-/Temp
-/ToDo
-delphi-compiler.exe
-Home.url
-
-# Private: local paths and internal notes (personal-data scan)
-/.claude
-/HandOver.md
-/CLAUDE.md
-/check-upstream-update.cmd
-/delphi-compiler.env
-/BUG-UNICODE-CODEPAGE.md
-/CHANGELOG.md
-/ORIGINAL REPO
-/Win32_Release
-delphi-compiler.map
-delphi-compiler.old.exe
-delphi-compiler.drc
-Corel Auto-Preserve/logo.png
-original code.url
-logo.png
 / backup
+/Temp
+/Win32_Release
+BUG-UNICODE-CODEPAGE.md
+CHANGELOG.md
+check-upstream-update.cmd
+CLAUDE.md
+delphi-compiler.map
+HandOver.md
+delphi-compiler.old.exe
+ToDo/todo.md
+/.claude
+delphi-compiler.drc
+delphi-compiler.exe
+original code.url
+/ToDo
