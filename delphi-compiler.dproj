@@ -196,16 +196,16 @@
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
         <DCCReference Include="CmxWorkspace.Detect.pas"/>
-        <DCCReference Include="Compilar.Types.pas"/>
-        <DCCReference Include="Compilar.Args.pas"/>
-        <DCCReference Include="Compilar.Config.pas"/>
-        <DCCReference Include="Compilar.PathUtils.pas"/>
-        <DCCReference Include="Compilar.MSBuild.pas"/>
-        <DCCReference Include="Compilar.Parser.pas"/>
-        <DCCReference Include="Compilar.Context.pas"/>
-        <DCCReference Include="Compilar.ProjectInfo.pas"/>
-        <DCCReference Include="Compilar.Output.pas"/>
-        <DCCReference Include="Compilar.BuildEvents.pas"/>
+        <DCCReference Include="Compiler.Types.pas"/>
+        <DCCReference Include="Compiler.Args.pas"/>
+        <DCCReference Include="Compiler.Config.pas"/>
+        <DCCReference Include="Compiler.PathUtils.pas"/>
+        <DCCReference Include="Compiler.MSBuild.pas"/>
+        <DCCReference Include="Compiler.Parser.pas"/>
+        <DCCReference Include="Compiler.Context.pas"/>
+        <DCCReference Include="Compiler.ProjectInfo.pas"/>
+        <DCCReference Include="Compiler.Output.pas"/>
+        <DCCReference Include="Compiler.BuildEvents.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
