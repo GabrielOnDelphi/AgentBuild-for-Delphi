@@ -1,4 +1,4 @@
-﻿unit Compilar.Config;
+﻿unit Compiler.Config;
 
 interface
 

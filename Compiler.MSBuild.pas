@@ -1,9 +1,9 @@
-﻿unit Compilar.MSBuild;
+﻿unit Compiler.MSBuild;
 
 interface
 
 uses
-  Compilar.Types;
+  Compiler.Types;
 
 type
   TMSBuildRunner = class
@@ -28,7 +28,7 @@ implementation
 uses
   System.SysUtils, System.IOUtils, System.Classes, System.RegularExpressions,
   Winapi.Windows, Winapi.ShellAPI,
-  Compilar.Config;
+  Compiler.Config;
 
 const
   MSBUILD_TIMEOUT_MS = 300000; // 5 minutes

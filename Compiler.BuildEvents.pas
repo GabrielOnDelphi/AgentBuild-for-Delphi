@@ -1,9 +1,9 @@
-﻿unit Compilar.BuildEvents;
+﻿unit Compiler.BuildEvents;
 
 interface
 
 uses
-  Compilar.Types;
+  Compiler.Types;
 
 type
   TBuildEvents = class

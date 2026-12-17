@@ -1,9 +1,9 @@
-unit Compilar.ProjectInfo;
+unit Compiler.ProjectInfo;
 
 interface
 
 uses
-  Compilar.Types;
+  Compiler.Types;
 
 type
   TProjectInfo = class
@@ -15,6 +15,10 @@ type
     /// Extract the expected output binary path by parsing the .dproj file
     /// Fallback when MSBuild output parsing fails
     class function GetOutputPath(const Args: TCompilerArgs): string;
+
+    /// LOCAL FORK: the config names of the .dproj's <BuildConfiguration Include="X"> entries, in file order, without "Base".
+    /// Empty when the .dproj cannot be read or lists no config.
+    class function ReadBuildConfigNames(const DprojPath: string): TArray<string>;
 
   private
     class function FindDccCommandLine(const MSBuildOutput: string): string;
@@ -37,7 +41,7 @@ implementation
 
 uses
   System.SysUtils, System.IOUtils, System.Classes, System.RegularExpressions,
-  Compilar.PathUtils, Compilar.Config;
+  Compiler.PathUtils, Compiler.Config;
 
 
 class function TProjectInfo.FindDccCommandLine(const MSBuildOutput: string): string;
@@ -279,6 +283,31 @@ begin
   // A DeployFile path may name the binary differently: keep it as last resort
   if (Result = '') and FileExists(FullPath) then
     Result := TPathUtils.NormalizeForOutput(FullPath);
+end;
+
+class function TProjectInfo.ReadBuildConfigNames(const DprojPath: string): TArray<string>;
+var
+  Content, Name: string;
+  Matches: TMatchCollection;
+  I: Integer;
+begin
+  Result := nil;
+  if not FileExists(DprojPath) then
+    Exit;
+  try
+    Content := TFile.ReadAllText(DprojPath, TEncoding.UTF8);
+  except
+    Exit;
+  end;
+
+  // Same element that ReadDprojProperty matches to find a config's key.
+  Matches := TRegEx.Matches(Content, '<BuildConfiguration\s+Include="([^"]+)"', [roIgnoreCase]);
+  for I := 0 to Matches.Count - 1 do
+  begin
+    Name := Matches[I].Groups[1].Value;
+    if not SameText(Name, 'Base') then
+      Result := Result + [Name];
+  end;
 end;
 
 class function TProjectInfo.ReadDprojProperty(const DprojPath, PropertyName, Config, Platform: string): string;

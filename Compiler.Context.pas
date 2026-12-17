@@ -1,10 +1,10 @@
-﻿unit Compilar.Context;
+﻿unit Compiler.Context;
 
 interface
 
 uses
   System.SysUtils,
-  Compilar.Types;
+  Compiler.Types;
 
 type
   TContextEnricher = class
@@ -27,7 +27,7 @@ implementation
 
 uses
   System.IOUtils, System.Classes, System.Generics.Collections,
-  Compilar.PathUtils;
+  Compiler.PathUtils;
 
 class procedure TContextEnricher.AddSourceContext(var Issues: TArray<TCompileIssue>;
   ContextLines: Integer; const ProjectDir: string);

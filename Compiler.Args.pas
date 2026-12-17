@@ -1,9 +1,9 @@
-﻿unit Compilar.Args;
+﻿unit Compiler.Args;
 
 interface
 
 uses
-  Compilar.Types;
+  Compiler.Types;
 
 type
   /// An informational invocation: the tool prints what was asked for and exits
@@ -28,19 +28,21 @@ type
     /// DetectInfoRequest and by the Parse loop (which must not report them as
     /// unknown arguments).
     class function InfoFlagOf(const Param: string): TInfoRequest;
-    class function ParseConfig(const Value: string; out Config: TBuildConfig): Boolean;
+    class function ParseConfig(const Value: string; out Config: TBuildConfig; out ConfigName: string): Boolean;
     class function ParsePlatform(const Value: string; out Platform: TBuildPlatform): Boolean;
     class function ValidateProjectPath(const Path: string; out ErrorMsg: string): Boolean;
     /// Resolve the effective cmx-workspace slot root (MARKER-CONTRACT.md §5.3
     /// ladder). Returns False with ErrorMsg on any state the contract requires
     /// to fail loudly instead of degrading to a canonical build.
     class function ResolveWorkspace(var Args: TCompilerArgs; out ErrorMsg: string): Boolean;
+    /// LOCAL FORK: refuse a --config=<name> that the .dproj does not define, and fix its upper/lower case.
+    class function CheckConfigName(var Args: TCompilerArgs; out ErrorMsg: string): Boolean;
   end;
 
 implementation
 
 uses
-  System.SysUtils, System.IOUtils, Compilar.PathUtils, CmxWorkspace.Detect;
+  System.SysUtils, System.IOUtils, Compiler.PathUtils, Compiler.ProjectInfo, CmxWorkspace.Detect;
 
 class function TArgsParser.InfoFlagOf(const Param: string): TInfoRequest;
 begin
@@ -77,6 +79,7 @@ begin
 
   // Initialize defaults
   Args.Config := bcDebug;
+  Args.ConfigName := '';
   Args.Platform := bpWin32;
   Args.TestMode := False;
   Args.MaxErrors := 3;
@@ -124,9 +127,10 @@ begin
     // Check for --option=value format
     else if Param.StartsWith('--config=', True) then
     begin
-      if not ParseConfig(Copy(Param, 10, MaxInt), Args.Config) then
+      if not ParseConfig(Copy(Param, 10, MaxInt), Args.Config, Args.ConfigName) then
       begin
-        ErrorMsg := 'Invalid config value. Use Debug or Release.';
+        ErrorMsg := 'Invalid config value "' + Copy(Param, 10, MaxInt) + '". A config name may contain only letters, digits, "_", "-" and ".". ' +
+          'For any other name use --property=Config=<name>.';
         Exit;
       end;
     end
@@ -200,7 +204,7 @@ begin
     // Also support positional arguments for backwards compatibility
     else if (ParamUpper = 'DEBUG') or (ParamUpper = 'RELEASE') then
     begin
-      ParseConfig(Param, Args.Config);
+      ParseConfig(Param, Args.Config, Args.ConfigName);
     end
     else if (ParamUpper = 'WIN32') or (ParamUpper = 'WIN64') or (ParamUpper = 'LINUX64') then
     begin
@@ -305,7 +309,52 @@ begin
     Exit;
   end;
 
+  // Last: the workspace block above may have switched ProjectPathWin to the slot copy.
+  if not CheckConfigName(Args, ErrorMsg) then
+    Exit;
+
   Result := True;
+end;
+
+class function TArgsParser.CheckConfigName(var Args: TCompilerArgs; out ErrorMsg: string): Boolean;
+var
+  Names: TArray<string>;
+  I: Integer;
+begin
+  // A mistyped --config=Prerelase used to build with the Base settings only (no range checks, no RELEASE define)
+  // and still report "ok". Only a name other than Debug/Release is checked.
+  Result := True;
+  ErrorMsg := '';
+  if Args.ConfigName = '' then
+    Exit;
+
+  // --property=Config=X wins over --config= (see TCompilerArgs.ConfigStr) and is the deliberate way around this check.
+  for I := 0 to High(Args.MSBuildProps) do
+    if Args.MSBuildProps[I].StartsWith('Config=', True) then
+      Exit;
+
+  // An unreadable .dproj, or one that lists no config, is not refused: MSBuild decides, as before.
+  Names := TProjectInfo.ReadBuildConfigNames(Args.ProjectPathWin);
+  if Length(Names) = 0 then
+    Exit;
+
+  for I := 0 to High(Names) do
+    if Names[I] = Args.ConfigName then
+      Exit;
+
+  // A name that differs only in upper/lower case gets the spelling of the .dproj,
+  // so the JSON, the build-event lookup and the output paths name the config as the .dproj does.
+  for I := 0 to High(Names) do
+    if SameText(Names[I], Args.ConfigName) then
+    begin
+      Args.ConfigName := Names[I];
+      Exit;
+    end;
+
+  ErrorMsg := 'Config "' + Args.ConfigName + '" not found in ' + ExtractFileName(Args.ProjectPathWin) +
+    '. Configs: ' + string.Join(', ', Names) +
+    '. For a config the .dproj does not list, use --property=Config=<name>.';
+  Result := False;
 end;
 
 class function TArgsParser.ResolveWorkspace(var Args: TCompilerArgs;
@@ -445,23 +494,34 @@ begin
   Result := True;
 end;
 
-class function TArgsParser.ParseConfig(const Value: string; out Config: TBuildConfig): Boolean;
+class function TArgsParser.ParseConfig(const Value: string; out Config: TBuildConfig; out ConfigName: string): Boolean;
 var
   Upper: string;
+  C: Char;
 begin
+  // LOCAL FORK: any config name is accepted (PreRelease, ...), not only Debug and Release.
+  // ConfigName is cleared for Debug/Release, so a later --config=Debug beats an earlier --config=PreRelease.
+  ConfigName := '';
+  Config := bcDebug;
   Upper := UpperCase(Value);
   if Upper = 'DEBUG' then
-  begin
-    Config := bcDebug;
-    Result := True;
-  end
-  else if Upper = 'RELEASE' then
+    Exit(True);
+  if Upper = 'RELEASE' then
   begin
     Config := bcRelease;
-    Result := True;
-  end
-  else
-    Result := False;
+    Exit(True);
+  end;
+
+  // The name goes unquoted into the cmd.exe line (Compiler.MSBuild) and into two regexes
+  // (Compiler.ProjectInfo, Compiler.BuildEvents), so only safe characters pass.
+  if Value = '' then
+    Exit(False);
+  for C in Value do
+    if not CharInSet(C, ['A'..'Z', 'a'..'z', '0'..'9', '_', '-', '.']) then
+      Exit(False);
+
+  ConfigName := Value;
+  Result := True;
 end;
 
 class function TArgsParser.ParsePlatform(const Value: string; out Platform: TBuildPlatform): Boolean;

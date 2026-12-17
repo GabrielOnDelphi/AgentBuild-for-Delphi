@@ -1,9 +1,9 @@
-﻿unit Compilar.Output;
+﻿unit Compiler.Output;
 
 interface
 
 uses
-  Compilar.Types;
+  Compiler.Types;
 
 type
   TJSONOutput = class
@@ -54,7 +54,7 @@ implementation
 
 uses
   System.SysUtils, System.IOUtils, System.Classes,
-  Compilar.Config, Compilar.PathUtils, CmxWorkspace.Detect;
+  Compiler.Config, Compiler.PathUtils, CmxWorkspace.Detect;
 
 const
   INDENT_SIZE = 2;
@@ -395,7 +395,7 @@ begin
     Pad(2) + '"3": "internal_error (MSBuild could not run, unexpected exception)"' + NL +
     Pad(1) + '},' + NL +
     Pad(1) + '"options": [' + NL +
-    Opt('--config=Debug|Release', 'Debug', 'Build configuration') +
+    Opt('--config=NAME', 'Debug', 'Build configuration: Debug, Release or any other config of the .dproj (PreRelease, ...); a name the .dproj does not list is refused. LOCAL FORK: upstream accepts only Debug|Release') +
     Opt('--platform=Win32|Win64|Linux64', 'Win32', 'Target platform') +
     Opt('--max-errors=N', '3', 'Max error items included in the output (1-10)') +
     Opt('--context-lines=N', '5', 'Lines of source context around each error (0-20)') +

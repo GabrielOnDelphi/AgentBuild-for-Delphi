@@ -1,10 +1,10 @@
-﻿unit Compilar.Parser;
+﻿unit Compiler.Parser;
 
 interface
 
 uses
   System.Generics.Collections,
-  Compilar.Types;
+  Compiler.Types;
 
 type
   TOutputParser = class
@@ -28,7 +28,7 @@ implementation
 uses
   System.SysUtils, System.RegularExpressions, System.Classes,
   System.Generics.Defaults,
-  Compilar.PathUtils;
+  Compiler.PathUtils;
 
 const
   // Pattern for Delphi compiler messages:

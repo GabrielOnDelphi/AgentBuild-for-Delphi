@@ -1,4 +1,4 @@
-unit Compilar.PathUtils;
+unit Compiler.PathUtils;
 
 interface
 
@@ -31,7 +31,7 @@ implementation
 
 uses
   System.SysUtils, System.RegularExpressions,
-  Compilar.Config;
+  Compiler.Config;
 
 class function TPathUtils.IsLinuxPath(const Path: string): Boolean;
 begin

@@ -1,4 +1,4 @@
-﻿unit Compilar.Types;
+﻿unit Compiler.Types;
 
 interface
 
@@ -11,7 +11,7 @@ const
   /// Upstream release this build is based on, plus the local fork revision.
   /// The suffix is deliberate: a bare '1.16' could not tell a session whether the
   /// binary in PATH carries the local --property/--define and build_failed additions.
-  COMPILER_VERSION = '1.16+gm.1';
+  COMPILER_VERSION = '1.16+gm.3';
 
   /// --test runs older than this are deleted at the start of the next --test run.
   TEST_SCRATCH_MAX_AGE_DAYS = 1;
@@ -70,6 +70,7 @@ type
     ProjectPath: string;      // Full path to .dproj (Linux format)
     ProjectPathWin: string;   // Full path to .dproj (Windows format)
     Config: TBuildConfig;
+    ConfigName: string;       // LOCAL FORK: --config=<name> other than Debug/Release (PreRelease, ...); '' = use Config
     Platform: TBuildPlatform;
     TestMode: Boolean;        // Compile to temp folder
     MaxErrors: Integer;       // Max errors to report (default 3)
@@ -78,7 +79,7 @@ type
     FullOutput: Boolean;      // --full: list warning/hint items too (default: error items only)
     WSLMode: Boolean;         // Output Linux paths (--wsl flag)
     WorkspaceRoot: string;    // effective cmx-workspace slot root: ALL outputs go under ROOT\out
-    RebuildCanonical: Boolean;// --rebuild-canonical: force /t:rebuild (LOCAL FORK: rebuild is already the default, see Compilar.MSBuild)
+    RebuildCanonical: Boolean;// --rebuild-canonical: force /t:rebuild (LOCAL FORK: rebuild is already the default, see Compiler.MSBuild)
     MSBuildProps: TArray<string>;  // Extra MSBuild properties from --property=Name=Value (Name=Value, no /p: prefix)
     // --- cmx-workspace identity (v1.12, MARKER-CONTRACT.md §5.3 ladder) ---
     WorkspaceSource: TCmxWsSource;  // which rung of the ladder set WorkspaceRoot
@@ -247,6 +248,9 @@ begin
   for I := High(MSBuildProps) downto 0 do
     if MSBuildProps[I].StartsWith('Config=', True) then
       Exit(Copy(MSBuildProps[I], Length('Config=') + 1, MaxInt));
+
+  if ConfigName <> '' then
+    Exit(ConfigName);
 
   case Config of
     bcDebug: Result := 'Debug';
