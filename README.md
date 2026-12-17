@@ -1,8 +1,11 @@
-﻿<p align="center"><img src="logo.png" alt="delphi-compiler logo" width="160"></p>
+﻿<p align="center"><img src="logo.png" alt="AgentBuild for Delphi logo" width="160"></p>
 
-# delphi-compiler
+# AgentBuild for Delphi
 
-A wrapper around MSBuild for Delphi projects designed to make the compiler output easier to parse (faster Claude/wastes less tokens).
+A wrapper around MSBuild for Delphi projects, made for AI coding agents such as Claude.
+It turns the long MSBuild log into one short JSON result, so the agent reads less and spends fewer tokens.
+
+The program is still called `delphi-compiler.exe`.
 
 ## What it does
 
@@ -43,13 +46,15 @@ Each change, its reason and its test are in `CHANGELOG.md`, under the `+gm.N` ve
 | Duplicate filter keeps distinct warnings | `1.11+gm.6`, `1.16+gm.1` | Two different warnings with the same file, line and code are both counted (49 W1033 on one `.dpk` line). `MSBnnnn` errors keep upstream's key, so their continuation lines still join. |
 | `CmxWorkspace.Detect.pas` stand-in | `1.16+gm.1` | Upstream v1.12+ compiles in a unit from the author's private `cmx-slots` repository. The local stand-in always reports "no slot"; `--workspace=ROOT` still works. `--version` shows `cmx_ws_contract: 0`. |
 | `--help` lists the local options | `1.16+gm.1` | Also names `build_failed` in the exit codes. |
+| Units `Compiler.*` | `1.16+gm.1` (T4) | Upstream's Spanish `Compilar.*` units renamed to English. Upstream `Compilar.X.pas` = our `Compiler.X.pas`. The temp file `__compilar_event_<PID>__.bat` keeps its name. |
+| `--config=` takes any config name | `1.16+gm.2` (T2), checked since `1.16+gm.3` | `--config=PreRelease` works; upstream accepts only `Debug` and `Release`. The name must be a config of the `.dproj`: a mistyped name is `invalid` (exit 2) and the error lists the configs; a name that differs only in upper/lower case gets the `.dproj` spelling. |
 | Version `<upstream>+gm.N` | `1.11+gm.1` | `--version` tells the local build apart from upstream. |
 
 ### Options
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--config=Debug\|Release` | `Debug` | Build configuration |
+| `--config=NAME` | `Debug` | Build configuration. **(local)** Any config name of the `.dproj` (`PreRelease`, ...), not only `Debug` and `Release`. A name the `.dproj` does not list is refused (`invalid`, exit 2); upper/lower case is fixed to the `.dproj` spelling. Only letters, digits, `_`, `-` and `.`. For a name the `.dproj` does not list, or with other characters, use `--property=Config=X` (not checked). |
 | `--platform=Win32\|Win64\|Linux64` | `Win32` | Target platform. **(local)** For any other platform (Android64, ...) use `--property=Platform=X`. |
 | `--test` | off | Compile to a per-process temp folder, DCUs included (don't overwrite existing output); the PostBuild event is not run. **(local)** The folder is `<EXE folder>\Temp\TestBuilds\<PID>`, not upstream's `W:\temp\compilar\<PID>`; folders older than one day are deleted at the start of the next `--test` run. |
 | `--max-errors=N` | `3` | Max errors to include in output (1-10) |
@@ -65,7 +70,7 @@ Each change, its reason and its test are in `CHANGELOG.md`, under the `+gm.N` ve
 > **This build is a local fork** of upstream v1.16, with the options marked *(local)* and other local changes.
 > One change alters behaviour: the default MSBuild target stays `/t:rebuild` rather than upstream's `/t:build`.
 > Upstream v1.12+ needs `CmxWorkspace.Detect.pas` from the author's private `cmx-slots` repository; this fork compiles a local stand-in of that unit, which always reports "no slot".
-> `--version` prints the local version, which is `COMPILER_VERSION` in `Compilar.Types.pas`.
+> `--version` prints the local version, which is `COMPILER_VERSION` in `Compiler.Types.pas`.
 > `CHANGELOG.md` lists every local change (`1.11+gm.1` and later) and the reason for each.
 
 ### Example
@@ -146,9 +151,9 @@ delphi-compiler.exe W:\MyProject\MyProject.dproj --config=Release --max-errors=5
 
 ### Details proven from the source (local fork)
 
-- **`output` appears only when the binary file exists on disk.** `output_stale` is printed only under it. `output_message` is printed on its own, so it also appears when no binary exists. Source: `TProjectInfo.FindOutputFile` in `Compilar.ProjectInfo.pas` (`FileExists` before the path is returned), `TJSONOutput.Generate` in `Compilar.Output.pas`.
-- **Timeout: 5 minutes, then exit code -2.** `MSBUILD_TIMEOUT_MS = 300000` in `Compilar.MSBuild.pas`. After it, the tool kills the process it started, adds `[TIMEOUT: Process killed after 300 seconds]` to the output and sets the exit code to -2. With no error line parsed, that becomes `build_failed` with the timeout text in `output_message` (`MSBUILD_KILLED_EXIT` in `delphi-compiler.dpr`).
-- **The severity word decides the issue type, not the code.** The parser accepts any `[A-Z]\d+` code after `Fatal`, `Error`, `Warning` or `Hint` (`COMPILER_MSG_PATTERN` in `Compilar.Parser.pas`); the word sets the type, and an unknown word counts as an error. So a warning that MSBuild promotes to `error W1000:` counts as an error, never as a warning.
+- **`output` appears only when the binary file exists on disk.** `output_stale` is printed only under it. `output_message` is printed on its own, so it also appears when no binary exists. Source: `TProjectInfo.FindOutputFile` in `Compiler.ProjectInfo.pas` (`FileExists` before the path is returned), `TJSONOutput.Generate` in `Compiler.Output.pas`.
+- **Timeout: 5 minutes, then exit code -2.** `MSBUILD_TIMEOUT_MS = 300000` in `Compiler.MSBuild.pas`. After it, the tool kills the process it started, adds `[TIMEOUT: Process killed after 300 seconds]` to the output and sets the exit code to -2. With no error line parsed, that becomes `build_failed` with the timeout text in `output_message` (`MSBUILD_KILLED_EXIT` in `delphi-compiler.dpr`).
+- **The severity word decides the issue type, not the code.** The parser accepts any `[A-Z]\d+` code after `Fatal`, `Error`, `Warning` or `Hint` (`COMPILER_MSG_PATTERN` in `Compiler.Parser.pas`); the word sets the type, and an unknown word counts as an error. So a warning that MSBuild promotes to `error W1000:` counts as an error, never as a warning.
 - **How `output_message` tells the three `build_failed` cases apart** (step 7b2 in `delphi-compiler.dpr`), in this order: exit code -2 = timeout kill; else an existing, fresh binary (`output` set, not stale) = compile and link worked and a later MSBuild step failed; else = the compiler never ran.
 - **Two distinct warnings on one line are both counted.** The duplicate filter keys a compiler diagnostic on file + line + code + message (upstream: without the message). An `MSBnnnn` error keeps upstream's key without the message, because its continuation lines repeat origin and code and are recognised by that key.
 - **A CR+LF line end counts as one line break** when the tool splits MSBuild's output (`FirstMSBuildErrorLine` in `delphi-compiler.dpr`, `Split([sLineBreak, #10])`): `TStringHelper.IndexOfAny` takes the earliest match (`c:\Delphi\Delphi 13\source\rtl\sys\System.SysUtils.pas`), and CR+LF starts one character before its LF.
@@ -209,19 +214,19 @@ msbuild delphi-compiler.dproj /p:Config=Release /p:Platform=Win32
 ```
 delphi-compiler.dpr           Main project file
 CmxWorkspace.Detect.pas       (local) Stand-in for the private cmx-slots unit: always "no slot"
-Compilar.Args.pas             Command-line argument parsing
-Compilar.Config.pas           Configuration (.env, registry, auto-detection)
-Compilar.Context.pas          Source code context extraction for errors
-Compilar.MSBuild.pas          MSBuild invocation
-Compilar.Output.pas           JSON output formatting
-Compilar.Parser.pas           Compiler output parsing
-Compilar.PathUtils.pas        Linux/Windows path conversion (WSL support)
-Compilar.ProjectInfo.pas      .dproj parsing and output path resolution
-Compilar.Types.pas            Type definitions
-Compilar.BuildEvents.pas      PreBuild/PostBuild event parsing and execution
+Compiler.Args.pas             Command-line argument parsing
+Compiler.Config.pas           Configuration (.env, registry, auto-detection)
+Compiler.Context.pas          Source code context extraction for errors
+Compiler.MSBuild.pas          MSBuild invocation
+Compiler.Output.pas           JSON output formatting
+Compiler.Parser.pas           Compiler output parsing
+Compiler.PathUtils.pas        Linux/Windows path conversion (WSL support)
+Compiler.ProjectInfo.pas      .dproj parsing and output path resolution
+Compiler.Types.pas            Type definitions
+Compiler.BuildEvents.pas      PreBuild/PostBuild event parsing and execution
 ```
 
 ## License
 
-Based on "Delphi compiler" JavierusTk.
+Based on [delphi-compiler](https://github.com/JavierusTk/delphi-compiler) by JavierusTk.
 MIT with Commons Clause. See [LICENSE](LICENSE).
