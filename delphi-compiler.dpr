@@ -9,16 +9,16 @@ uses
   System.SysUtils,
   System.Diagnostics,
   CmxWorkspace.Detect in 'CmxWorkspace.Detect.pas',  // LOCAL FORK: stand-in, upstream uses a private repo ('..\..\cmx-slots\lib\')
-  Compilar.Types in 'Compilar.Types.pas',
-  Compilar.Args in 'Compilar.Args.pas',
-  Compilar.Config in 'Compilar.Config.pas',
-  Compilar.PathUtils in 'Compilar.PathUtils.pas',
-  Compilar.MSBuild in 'Compilar.MSBuild.pas',
-  Compilar.Parser in 'Compilar.Parser.pas',
-  Compilar.Context in 'Compilar.Context.pas',
-  Compilar.ProjectInfo in 'Compilar.ProjectInfo.pas',
-  Compilar.Output in 'Compilar.Output.pas',
-  Compilar.BuildEvents in 'Compilar.BuildEvents.pas';
+  Compiler.Types in 'Compiler.Types.pas',
+  Compiler.Args in 'Compiler.Args.pas',
+  Compiler.Config in 'Compiler.Config.pas',
+  Compiler.PathUtils in 'Compiler.PathUtils.pas',
+  Compiler.MSBuild in 'Compiler.MSBuild.pas',
+  Compiler.Parser in 'Compiler.Parser.pas',
+  Compiler.Context in 'Compiler.Context.pas',
+  Compiler.ProjectInfo in 'Compiler.ProjectInfo.pas',
+  Compiler.Output in 'Compiler.Output.pas',
+  Compiler.BuildEvents in 'Compiler.BuildEvents.pas';
 
   procedure WriteStdout(const S: string);
   var
@@ -93,7 +93,7 @@ uses
 
 const
   /// Sentinel exit code TMSBuildRunner.RunProcess assigns when it kills MSBuild on
-  /// timeout (Compilar.MSBuild.pas: `ExitCode := -2`). Not an MSBuild exit code -
+  /// timeout (Compiler.MSBuild.pas: `ExitCode := -2`). Not an MSBuild exit code -
   /// it means MSBuild never got to report one.
   MSBUILD_KILLED_EXIT = -2;
 
