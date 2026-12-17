@@ -11,7 +11,7 @@ unit CmxWorkspace.Detect;
   and its detection always answers "no cmx-workspace slot":
   - no project path has the shape of a slot (CmxSlotIdFromPath returns '');
   - the CMX_WORKSPACE variable and the marker-walk are always reported as absent.
-  So the resolution ladder in Compilar.Args.pas always ends on rung 5 (source "none"),
+  So the resolution ladder in Compiler.Args.pas always ends on rung 5 (source "none"),
   unless --workspace=ROOT is passed, which still works (rung 1, "flag").
   We have no slots on this PC, so nothing is lost.
 
