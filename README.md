@@ -200,7 +200,7 @@ RSVARS_PATH='C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat' delp
 
 Requires RAD Studio 12 (Delphi 12 Athens) or later.
 
-Locally, build with `c:\Delphi\AI Delphi compiler\Build.cmd` (Release Win32).
+Locally, build with `c:\Delphi\AgentBuild for Delphi\Build.cmd` (Release Win32).
 Never build this project with `delphi-compiler.exe` itself: the `.dproj` writes the EXE into its own folder, and the Clean step cannot delete the running EXE, so the result is `output_locked`.
 `Build.cmd` renames the running EXE to `delphi-compiler.old.exe` first, which Windows allows.
 Plain MSBuild does no such rename and fails while another session uses the compiler:
