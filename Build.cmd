@@ -15,9 +15,9 @@ REM NOTE TO CLAUDE! Do NOT translate this script into bash or PowerShell - keep 
 call "c:\Delphi\Delphi 13\bin\rsvars.bat"
 
 set "MSBuild=c:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe"
-set "LogFile=c:\Delphi\AgentBuild for Delphi\Temp\delphi-compiler_build.log"
+set "LogFile=c:\Delphi\AgentBuild for Delphi\Temp\AgentBuild_build.log"
 if not exist "c:\Delphi\AgentBuild for Delphi\Temp\" mkdir "c:\Delphi\AgentBuild for Delphi\Temp"
-set "Project1=c:\Delphi\AgentBuild for Delphi\delphi-compiler.dproj"
+set "Project1=c:\Delphi\AgentBuild for Delphi\AgentBuild.dproj"
 
 if not exist "!Project1!" (
     echo.
@@ -25,11 +25,11 @@ if not exist "!Project1!" (
     exit /b 1
 )
 
-REM The build writes delphi-compiler.exe into this folder (DCC_ExeOutput = .\), and MSBuild's Clean deletes it first.
+REM The build writes AgentBuild.exe into this folder (DCC_ExeOutput = .\), and MSBuild's Clean deletes it first.
 REM While another session is compiling, that exe is RUNNING: Windows refuses to overwrite or delete it, but lets it be renamed.
 REM So move it aside first - the running copy keeps working under its new name. (Tested 2026-09-10.)
-set "Exe=c:\Delphi\AgentBuild for Delphi\delphi-compiler.exe"
-set "OldExe=c:\Delphi\AgentBuild for Delphi\delphi-compiler.old.exe"
+set "Exe=c:\Delphi\AgentBuild for Delphi\AgentBuild.exe"
+set "OldExe=c:\Delphi\AgentBuild for Delphi\AgentBuild.old.exe"
 if exist "!OldExe!" "c:\AI\Tools\System\RecycleBin.exe" "!OldExe!" >nul 2>&1
 if exist "!OldExe!" (
     echo.
@@ -37,7 +37,7 @@ if exist "!OldExe!" (
     echo Wait and run this script again. Do not kill it.
     exit /b 1
 )
-if exist "!Exe!" ren "!Exe!" "delphi-compiler.old.exe"
+if exist "!Exe!" ren "!Exe!" "AgentBuild.old.exe"
 
 echo Build started %time% > "!LogFile!"
 echo.
@@ -49,7 +49,7 @@ echo === !Project1! === >> "!LogFile!"
 if errorlevel 1 (
     echo Exit code: !errorlevel! >> "!LogFile!"
     REM Put the previous, working compiler back so a failed build never leaves the machine without one
-    if not exist "!Exe!" if exist "!OldExe!" ren "!OldExe!" "delphi-compiler.exe"
+    if not exist "!Exe!" if exist "!OldExe!" ren "!OldExe!" "AgentBuild.exe"
     echo.
     echo BUILD FAILED
     echo See !LogFile! for details

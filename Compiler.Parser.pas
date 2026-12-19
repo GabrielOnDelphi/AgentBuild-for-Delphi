@@ -88,7 +88,7 @@ begin
         // warnings can share file, line and code (one W1033 "implicitly imported" per unit,
         // all on the same .dpk line). An MSBuild error keeps the upstream key without the
         // message: its continuation lines repeat origin and code with a different message,
-        // and the same key is how they are recognised below.
+        // and the same key is how they are recognized below.
         IssueKey := Issue.FilePath + #1 + IntToStr(Issue.Line) + #1 + Issue.Code;
         if not IsMSBuildCode(Issue.Code) then
           IssueKey := IssueKey + #1 + Issue.Message;

@@ -7,7 +7,7 @@ unit CmxWorkspace.Detect;
   That repository is not public (https://github.com/JavierusTk/cmx-slots returns 404),
   so upstream cannot be built as published on any other machine.
 
-  This stand-in declares only the identifiers that the delphi-compiler units use,
+  This stand-in declares only the identifiers that the AgentBuild units use,
   and its detection always answers "no cmx-workspace slot":
   - no project path has the shape of a slot (CmxSlotIdFromPath returns '');
   - the CMX_WORKSPACE variable and the marker-walk are always reported as absent.
