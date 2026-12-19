@@ -2,8 +2,14 @@
 
 interface
 
+const
+  /// A build that runs longer is killed. Override: MSBUILD_TIMEOUT_SECONDS.
+  DEFAULT_TIMEOUT_SECONDS = 25;
+  MAX_TIMEOUT_SECONDS = 86400; // 24 hours
+
 type
   TCompilerConfig = record
+    TimeoutSeconds: Integer;
     RsVarsPath: string;
     EnvironmentProjPath: string;
     WSLMode: Boolean;
@@ -388,6 +394,15 @@ begin
     Val := ResolveValue('WSL', EnvPairs);
     GConfig.WSLMode := SameText(Val, 'true') or (Val = '1');
   end;
+
+  // --- MSBUILD_TIMEOUT_SECONDS ---
+  Val := ResolveValue('MSBUILD_TIMEOUT_SECONDS', EnvPairs);
+  if Val = '' then
+    GConfig.TimeoutSeconds := DEFAULT_TIMEOUT_SECONDS
+  else
+  if not TryStrToInt(Val, GConfig.TimeoutSeconds)
+  or (GConfig.TimeoutSeconds < 1) or (GConfig.TimeoutSeconds > MAX_TIMEOUT_SECONDS) then
+    raise Exception.CreateFmt('MSBUILD_TIMEOUT_SECONDS must be a whole number from 1 to %d, not "%s"', [MAX_TIMEOUT_SECONDS, Val]);
 
   // --- ENVIRONMENT.PROJ ---
   GConfig.EnvironmentProjPath := FindEnvironmentProjPath(GConfig.RsVarsPath);
