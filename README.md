@@ -2,10 +2,8 @@
 
 # AgentBuild for Delphi
 
-A wrapper around MSBuild for Delphi projects, made for AI coding agents such as Claude.
-It turns the long MSBuild log into one short JSON result, so the agent reads less and spends fewer tokens.
-
-The program is `AgentBuild.exe`. Before version 1.16+gm.5 it was called `delphi-compiler.exe`: if you used it, rename your `delphi-compiler.env` to `AgentBuild.env`.
+A wrapper around MSBuild for Delphi projects, made for AI coding agents such as Claude.  
+Dramatically decreases the token cost by converting the huge MSBuild log into one short JSON result.
 
 ## What it does
 
