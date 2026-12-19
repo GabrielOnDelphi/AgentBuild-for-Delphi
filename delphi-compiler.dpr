@@ -220,7 +220,8 @@ begin
           // NOT read output_locked as a clean compile: the sources were not
           // compiled. MSBuild's own "unable to delete/copy" errors (MSB3061...)
           // are the lock, not a competing diagnosis.
-          if OnlyFileLockErrors(Result) then
+          // Not after a timeout kill: the old binary is there because the build never finished.
+          if (MSBuildExitCode <> MSBUILD_KILLED_EXIT) and OnlyFileLockErrors(Result) then
             Result.Status := 'output_locked';
         end;
       end;
@@ -248,8 +249,10 @@ begin
       // saying "nothing was compiled" next to a binary that WAS just built is worse
       // than no message at all.
       if MSBuildExitCode = MSBUILD_KILLED_EXIT then
-        Result.OutputMessage := 'MSBuild exceeded the internal timeout and was killed, so the build never finished.' +
-          ' The compiler may have run partially - do NOT trust the output binary.'
+        Result.OutputMessage := 'MSBuild ran longer than the timeout of ' + IntToStr(Config.TimeoutSeconds) +
+          ' seconds and was killed, so the build never finished.' +
+          ' The compiler may have run partially - do NOT trust the output binary.' +
+          ' If this project really needs longer, raise MSBUILD_TIMEOUT_SECONDS in delphi-compiler.env.'
       else
       if Result.OutputPath <> '' then
         // A binary exists, and step 7b found it fresh - a stale one would have become
