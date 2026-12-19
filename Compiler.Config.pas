@@ -165,7 +165,7 @@ begin
 
     if not Reg.OpenKeyReadOnly('SOFTWARE\Embarcadero\BDS') then
     begin
-      ErrorMsg := 'RAD Studio not found in registry (HKCU\SOFTWARE\Embarcadero\BDS). Set RSVARS_PATH in delphi-compiler.env';
+      ErrorMsg := 'RAD Studio not found in registry (HKCU\SOFTWARE\Embarcadero\BDS). Set RSVARS_PATH in AgentBuild.env';
       Exit;
     end;
 
@@ -204,7 +204,7 @@ begin
 
   if MatchCount = 0 then
   begin
-    ErrorMsg := 'No RAD Studio installation found with rsvars.bat. Set RSVARS_PATH in delphi-compiler.env';
+    ErrorMsg := 'No RAD Studio installation found with rsvars.bat. Set RSVARS_PATH in AgentBuild.env';
   end
   else if MatchCount = 1 then
   begin
@@ -213,7 +213,7 @@ begin
   else
   begin
     ErrorMsg := 'Multiple RAD Studio installations found (' + IntToStr(MatchCount) +
-      '). Set RSVARS_PATH in delphi-compiler.env to select one:';
+      '). Set RSVARS_PATH in AgentBuild.env to select one:';
     for I := 0 to High(Matches) do
       ErrorMsg := ErrorMsg + sLineBreak + '  ' + Matches[I];
   end;
@@ -365,7 +365,7 @@ begin
   GConfig := Default(TCompilerConfig);
 
   // Parse .env file next to the exe
-  EnvFilePath := ExtractFilePath(ParamStr(0)) + 'delphi-compiler.env';
+  EnvFilePath := ExtractFilePath(ParamStr(0)) + 'AgentBuild.env';
   EnvPairs := ParseEnvFile(EnvFilePath);
 
   // --- RSVARS_PATH ---
