@@ -7,8 +7,10 @@ It turns the long MSBuild log into one short JSON result, so the agent reads les
 
 The program is still called `delphi-compiler.exe`.
 
-It is a fork of [delphi-compiler](https://github.com/JavierusTk/delphi-compiler) by JavierusTk, with extra options, marked *(local)* in the documentation.
-One change alters behaviour: the default MSBuild target is `/t:rebuild`, not upstream's `/t:build`.
+Two changes alter behaviour:
+
+- The default MSBuild target is `/t:rebuild`, not upstream's `/t:build`.
+- A build that runs longer than **25 seconds** is killed. If your project needs more time, raise `MSBUILD_TIMEOUT_SECONDS`: see [Build timeout](Documentation.md#build-timeout).
 
 ## What it does
 
@@ -45,11 +47,9 @@ All of it is in [Documentation.md](Documentation.md):
 - [Status values](Documentation.md#status-values): what each `status` in the JSON means
 - [Configuration](Documentation.md#configuration): how the program finds RAD Studio, and how to pick one of [several Delphi versions](Documentation.md#multiple-delphi-versions)
 - [Local changes](Documentation.md#local-changes-this-fork-compared-to-upstream-v116): what this fork adds to upstream
-- [Details proven from the source](Documentation.md#details-proven-from-the-source-local-fork)
 - [Building from source](Documentation.md#building-from-source)
 - [Project structure](Documentation.md#project-structure)
 
 ## License
 
-Based on [delphi-compiler](https://github.com/JavierusTk/delphi-compiler) by JavierusTk.
-MIT with Commons Clause. See [LICENSE](LICENSE).
+Based on [delphi-compiler](https://github.com/JavierusTk/delphi-compiler) by JavierusTk, up to date, with extra options, marked *(local)* in the documentation.
