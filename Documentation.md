@@ -1,6 +1,6 @@
 # AgentBuild for Delphi - documentation
 
-The full reference of `delphi-compiler.exe`: its options, its JSON output and its configuration.
+The full reference of `AgentBuild.exe`: its options, its JSON output and its configuration.
 After them come the sections for a reader who maintains or changes this fork.
 What the program does and the command line: [README.md](README.md).
 
@@ -16,7 +16,7 @@ What the program does and the command line: [README.md](README.md).
 | `--raw` | off | Echo raw MSBuild output to stderr |
 | `--full` | off | List warning/hint items in `issues` too (default: error items only; warnings/hints stay as counters plus `issues_omitted`) |
 | `--wsl` | off | Output file paths in Linux format (`/mnt/x/...`) |
-| `--version` | — | In **any** position: print `{"tool": "delphi-compiler", "version": "...", "cmx_ws_contract": N}` and exit 0 (no compile). Every JSON output also carries a `version` field. **(local)** The local EXE has no version resource, so `--version` is the only way to read the version; `cmx_ws_contract` is `0`, which marks the local stand-in for `CmxWorkspace.Detect.pas`. |
+| `--version` | — | In **any** position: print `{"tool": "AgentBuild", "version": "...", "cmx_ws_contract": N}` and exit 0 (no compile). Every JSON output also carries a `version` field. **(local)** The local EXE has no version resource, so `--version` is the only way to read the version; `cmx_ws_contract` is `0`, which marks the local stand-in for `CmxWorkspace.Detect.pas`. |
 | `--help` | — | In **any** position: print usage, notes, exit codes and the option table as JSON, and exit 0 (no compile). |
 | `--property=Name=Value` | — | **(local)** Pass an arbitrary MSBuild property, forwarded as one quoted `/p:"Name=Value"`. Repeatable. The quoting keeps a value containing `;` inside ONE property, and `$(...)` still evaluates. Emitted last, so `--property=Config=PreRelease` overrides `--config` and `--property=Platform=Android64` overrides `--platform` (MSBuild: last `/p:` wins); the JSON `config` and `platform` fields then name the overriding value. |
 | `--define=SYMBOL` | — | **(local)** Shorthand for `--property=DCC_Define=SYMBOL;$(DCC_Define)`. Repeatable. Adds a conditional define without editing the `.dproj`. |
@@ -92,7 +92,7 @@ What the program does and the command line: [README.md](README.md).
 | `warnings` | Compiled successfully, warnings present |
 | `error` | Compilation or an MSBuild task failed (issue code `MSBnnnn`). **(local)** Upstream's `MSBUILD_EXIT` issue does not exist here: that case is `build_failed`. |
 | `output_locked` | Output binary locked by another process: NOT compiled (`errors` is 0, or 1 for the `MSB3061` naming the locked file). Also printed on stderr. |
-| `build_failed` | **(local) NOT a successful build.** MSBuild exited non-zero and no error line explains it: a timeout kill, a custom `<Error>` without an `MSBnnnn` code, an unrecognised format. `errors: 0` means "nothing to count", not "code is clean". `output_message` says which case it was. Also printed on stderr. Exit code 1. |
+| `build_failed` | **(local) NOT a successful build.** MSBuild exited non-zero and no error line explains it: a timeout kill, a custom `<Error>` without an `MSBnnnn` code, an unrecognized format. `errors: 0` means "nothing to count", not "code is clean". `output_message` says which case it was. Also printed on stderr. Exit code 1. |
 | `prebuild_error` | PreBuild event failed (compilation not attempted) |
 | `postbuild_error` | Sources compiled, but the `.dproj` PostBuild event failed (exit 1: the declared build did not complete) |
 | `invalid` | Bad command-line arguments |
@@ -100,7 +100,7 @@ What the program does and the command line: [README.md](README.md).
 
 ## Configuration
 
-The compiler auto-detects RAD Studio from the Windows registry. To override or configure optional features, create a `delphi-compiler.env` file next to the executable:
+The compiler auto-detects RAD Studio from the Windows registry. To override or configure optional features, create a `AgentBuild.env` file next to the executable:
 
 ```env
 # Required: path to rsvars.bat (auto-detected from registry if not set)
@@ -120,7 +120,7 @@ Settings can also be provided as environment variables (environment variables ta
 **(local)** A build that runs longer than **25 seconds** is killed, together with every process it started.
 The result is `build_failed`, exit code 1, and `output_message` names the limit.
 
-25 seconds fits the author's projects. **If your project takes longer to compile, raise the limit** with `MSBUILD_TIMEOUT_SECONDS`, in `delphi-compiler.env` or as an environment variable.
+25 seconds fits the author's projects. **If your project takes longer to compile, raise the limit** with `MSBUILD_TIMEOUT_SECONDS`, in `AgentBuild.env` or as an environment variable.
 It takes a whole number from 1 to 86400 (24 hours); any other value is refused (`internal_error`, exit 3).
 
 The limit covers the MSBuild run only. A PreBuild or PostBuild event has its own fixed limit of 60 seconds.
@@ -146,10 +146,15 @@ RSVARS_PATH=C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat
 Or as a one-off environment variable:
 
 ```bash
-RSVARS_PATH='C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat' delphi-compiler.exe MyProject.dproj
+RSVARS_PATH='C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat' AgentBuild.exe MyProject.dproj
 ```
 
 ## Local changes (this fork, compared to upstream v1.16)
+
+Two changes alter behavior:
+
+- The default MSBuild target is `/t:rebuild`, not upstream's `/t:build`.
+- A build that runs longer than **25 seconds** is killed. If your project needs more time, raise `MSBUILD_TIMEOUT_SECONDS`: see [Build timeout](#build-timeout).
 
 Each change, its reason and its test are in `CHANGELOG.md`, under the `+gm.N` versions.
 
@@ -171,10 +176,10 @@ Each change, its reason and its test are in `CHANGELOG.md`, under the `+gm.N` ve
 | Units `Compiler.*` | `1.16+gm.1` (T4) | Upstream's Spanish `Compilar.*` units renamed to English. Upstream `Compilar.X.pas` = our `Compiler.X.pas`. The temp file `__compilar_event_<PID>__.bat` keeps its name. |
 | `--config=` takes any config name | `1.16+gm.2` (T2), checked since `1.16+gm.3` | `--config=PreRelease` works; upstream accepts only `Debug` and `Release`. The name must be a config of the `.dproj`: a mistyped name is `invalid` (exit 2) and the error lists the configs; a name that differs only in upper/lower case gets the `.dproj` spelling. |
 | Build timeout of 25 seconds | `1.16+gm.4` | Upstream: 5 minutes, and a hung build was never killed. Set it with `MSBUILD_TIMEOUT_SECONDS`. |
+| Program renamed to `AgentBuild.exe` | `1.16+gm.5` | Upstream: `delphi-compiler.exe`. The settings file is now `AgentBuild.env`, and `--version` prints `"tool": "AgentBuild"`. |
 | Version `<upstream>+gm.N` | `1.11+gm.1` | `--version` tells the local build apart from upstream. |
 
 > **This build is a local fork** of upstream v1.16, with the options marked *(local)* and other local changes.
-> Two changes alter behaviour: the default MSBuild target stays `/t:rebuild` rather than upstream's `/t:build`, and a build is killed after 25 seconds.
 > Upstream v1.12+ needs `CmxWorkspace.Detect.pas` from the author's private `cmx-slots` repository; this fork compiles a local stand-in of that unit, which always reports "no slot".
 > `--version` prints the local version, which is `COMPILER_VERSION` in `Compiler.Types.pas`.
 > `CHANGELOG.md` lists every local change (`1.11+gm.1` and later) and the reason for each.
@@ -184,18 +189,18 @@ Each change, its reason and its test are in `CHANGELOG.md`, under the `+gm.N` ve
 Requires RAD Studio 12 (Delphi 12 Athens) or later.
 
 Locally, build with `c:\Delphi\AgentBuild for Delphi\Build.cmd` (Release Win32).
-Never build this project with `delphi-compiler.exe` itself: the `.dproj` writes the EXE into its own folder, and the Clean step cannot delete the running EXE, so the result is `output_locked`.
-`Build.cmd` renames the running EXE to `delphi-compiler.old.exe` first, which Windows allows.
+Never build this project with `AgentBuild.exe` itself: the `.dproj` writes the EXE into its own folder, and the Clean step cannot delete the running EXE, so the result is `output_locked`.
+`Build.cmd` renames the running EXE to `AgentBuild.old.exe` first, which Windows allows.
 Plain MSBuild does no such rename and fails while another session uses the compiler:
 
 ```bash
-msbuild delphi-compiler.dproj /p:Config=Release /p:Platform=Win32
+msbuild AgentBuild.dproj /p:Config=Release /p:Platform=Win32
 ```
 
 ## Project structure
 
 ```
-delphi-compiler.dpr           Main project file
+AgentBuild.dpr           Main project file
 CmxWorkspace.Detect.pas       (local) Stand-in for the private cmx-slots unit: always "no slot"
 Compiler.Args.pas             Command-line argument parsing
 Compiler.Config.pas           Configuration (.env, registry, auto-detection)
