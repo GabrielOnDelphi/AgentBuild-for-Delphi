@@ -5,43 +5,23 @@
 A wrapper around MSBuild for Delphi projects, made for AI coding agents such as Claude.  
 Dramatically decreases the token cost by converting the huge MSBuild log into one short JSON result.
 
-## What it does
-
-1. Runs PreBuild events from the `.dproj` (if defined)
-2. Invokes MSBuild via RAD Studio's `rsvars.bat` to compile a `.dproj` project
-3. Runs PostBuild events (if defined, only after a pass — `ok`/`hints`/`warnings` — and never in workspace or `--test` mode; a defined event that does not run is reported as `skipped` with its reason)
-4. Parses the compiler output (errors, warnings, hints) and MSBuild task errors (`MSBnnnn`); a failed MSBuild run is never reported as a pass
-5. Enriches each issue with source code context around the error line
-6. Optionally looks up undeclared identifiers and missing files
-7. Outputs everything as a single JSON object to stdout
+**[Read the full article: what it does, how much it saves, how to set it up](https://gabrielmoraru.com/my-delphi-code/agentbuild-for-delphi/)**
 
 ## Usage
 
-```
-AgentBuild.exe <project.dproj> [options]
-```
-
-The project path can be either Windows (`W:\path\project.dproj`) or Linux/WSL (`/mnt/w/path/project.dproj`) format.
-
-Options and the project path may appear **in any order**, and an argument that is not recognized is an error (`invalid`, exit 2) — never silently ignored. `--version` and `--help` are informational in **any** position: they print and exit 0 without compiling.
-
-### Example
-
 ```bash
-AgentBuild.exe W:\MyProject\MyProject.dproj --config=Release --max-errors=5
+AgentBuild.exe W:\MyProject\MyProject.dproj --config=Release
 ```
+
+## It compiles. But does it work?
+
+AgentBuild tells your AI agent that the program compiles.  
+[Autopilot for Delphi](https://gabrielmoraru.com/my-delphi-code/autopilot-for-delphi/) does the next step: it lets the agent test the running program.  
+The agent clicks the buttons, types into the edit boxes, reads the labels and takes screenshots, in VCL and FMX programs.
 
 ## Documentation
 
-All of it is in [Documentation.md](Documentation.md):
-
-- [Options](Documentation.md#options)
-- [JSON output](Documentation.md#json-output): an example of a successful build and of a failed one
-- [Status values](Documentation.md#status-values): what each `status` in the JSON means
-- [Configuration](Documentation.md#configuration): how the program finds RAD Studio, and how to pick one of [several Delphi versions](Documentation.md#multiple-delphi-versions)
-- [Local changes](Documentation.md#local-changes-this-fork-compared-to-upstream-v116): what this fork adds to upstream
-- [Building from source](Documentation.md#building-from-source)
-- [Project structure](Documentation.md#project-structure)
+The options, the JSON output and the configuration: [Documentation.md](Documentation.md).
 
 ## License
 
