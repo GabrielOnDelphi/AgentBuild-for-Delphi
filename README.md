@@ -5,12 +5,7 @@
 A wrapper around MSBuild for Delphi projects, made for AI coding agents such as Claude.
 It turns the long MSBuild log into one short JSON result, so the agent reads less and spends fewer tokens.
 
-The program is still called `delphi-compiler.exe`.
-
-Two changes alter behaviour:
-
-- The default MSBuild target is `/t:rebuild`, not upstream's `/t:build`.
-- A build that runs longer than **25 seconds** is killed. If your project needs more time, raise `MSBUILD_TIMEOUT_SECONDS`: see [Build timeout](Documentation.md#build-timeout).
+The program is `AgentBuild.exe`. Before version 1.16+gm.5 it was called `delphi-compiler.exe`: if you used it, rename your `delphi-compiler.env` to `AgentBuild.env`.
 
 ## What it does
 
@@ -25,7 +20,7 @@ Two changes alter behaviour:
 ## Usage
 
 ```
-delphi-compiler.exe <project.dproj> [options]
+AgentBuild.exe <project.dproj> [options]
 ```
 
 The project path can be either Windows (`W:\path\project.dproj`) or Linux/WSL (`/mnt/w/path/project.dproj`) format.
@@ -35,7 +30,7 @@ Options and the project path may appear **in any order**, and an argument that i
 ### Example
 
 ```bash
-delphi-compiler.exe W:\MyProject\MyProject.dproj --config=Release --max-errors=5
+AgentBuild.exe W:\MyProject\MyProject.dproj --config=Release --max-errors=5
 ```
 
 ## Documentation
@@ -52,4 +47,4 @@ All of it is in [Documentation.md](Documentation.md):
 
 ## License
 
-Based on [delphi-compiler](https://github.com/JavierusTk/delphi-compiler) by JavierusTk, up to date, with extra options, marked *(local)* in the documentation.
+Project based on [delphi-compiler](https://github.com/JavierusTk/delphi-compiler) by JavierusTk. Up to date, with extra options, marked *(local)* in the documentation.
