@@ -2,7 +2,18 @@
 
 The full reference of `AgentBuild.exe`: its options, its JSON output and its configuration.
 After them come the sections for a reader who maintains or changes this fork.
-What the program does and the command line: [README.md](README.md).
+What the program does and how to set it up: [the article on gabrielmoraru.com](https://gabrielmoraru.com/my-delphi-code/agentbuild-for-delphi/).
+
+## Command line
+
+```
+AgentBuild.exe <project.dproj> [options]
+```
+
+- The project path can be in Windows format (`W:\path\project.dproj`) or in Linux/WSL format (`/mnt/w/path/project.dproj`).
+- Options and the project path may appear in any order.
+- An argument that is not recognized is an error (`invalid`, exit 2), never silently ignored.
+- The PostBuild event runs only after a pass (`ok`, `hints`, `warnings`), and never in workspace or `--test` mode. A defined event that does not run is reported as `skipped`, with its reason.
 
 ## Options
 
@@ -177,6 +188,7 @@ Each change, its reason and its test are in `CHANGELOG.md`, under the `+gm.N` ve
 | `--config=` takes any config name | `1.16+gm.2` (T2), checked since `1.16+gm.3` | `--config=PreRelease` works; upstream accepts only `Debug` and `Release`. The name must be a config of the `.dproj`: a mistyped name is `invalid` (exit 2) and the error lists the configs; a name that differs only in upper/lower case gets the `.dproj` spelling. |
 | Build timeout of 25 seconds | `1.16+gm.4` | Upstream: 5 minutes, and a hung build was never killed. Set it with `MSBUILD_TIMEOUT_SECONDS`. |
 | Program renamed to `AgentBuild.exe` | `1.16+gm.5` | Upstream: `delphi-compiler.exe`. The settings file is now `AgentBuild.env`, and `--version` prints `"tool": "AgentBuild"`. |
+| Accented and other non-English names | `1.16+gm.6` | Folders, build events and ANSI source files with such names work. Before: `internal_error`, a false `output_locked`, or a missing `context`. An identifier inside a compiler message can still show `?`: the Delphi compiler itself drops the character. |
 | Version `<upstream>+gm.N` | `1.11+gm.1` | `--version` tells the local build apart from upstream. |
 
 > **This build is a local fork** of upstream v1.16, with the options marked *(local)* and other local changes.
@@ -210,6 +222,7 @@ Compiler.Output.pas           JSON output formatting
 Compiler.Parser.pas           Compiler output parsing
 Compiler.PathUtils.pas        Linux/Windows path conversion (WSL support)
 Compiler.ProjectInfo.pas      .dproj parsing and output path resolution
+Compiler.TextCoding.pas       (local) Code pages: program output, batch files, source files
 Compiler.Types.pas            Type definitions
 Compiler.BuildEvents.pas      PreBuild/PostBuild event parsing and execution
 ```
