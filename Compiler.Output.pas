@@ -358,7 +358,7 @@ begin
   // consumer recompiles its own copy and can drift. Comparing this number
   // between tools is how that skew is detected.
   Result := '{' + NL +
-    Pad(1) + '"tool": "delphi-compiler",' + NL +
+    Pad(1) + '"tool": "AgentBuild",' + NL +
     Pad(1) + '"version": "' + COMPILER_VERSION + '",' + NL +
     Pad(1) + '"cmx_ws_contract": ' + IntToStr(CMX_WS_CONTRACT) + NL +
     '}';
@@ -377,16 +377,16 @@ class function TJSONOutput.Help: string;
 
 begin
   Result := '{' + NL +
-    Pad(1) + '"tool": "delphi-compiler",' + NL +
+    Pad(1) + '"tool": "AgentBuild",' + NL +
     Pad(1) + '"version": "' + COMPILER_VERSION + '",' + NL +
-    Pad(1) + '"usage": "delphi-compiler.exe <project.dproj> [options]",' + NL +
+    Pad(1) + '"usage": "AgentBuild.exe <project.dproj> [options]",' + NL +
     Pad(1) + '"notes": [' + NL +
     Pad(2) + '"Options and the project path may appear in any order; an unrecognized argument is an error (status invalid, exit 2), never ignored.",' + NL +
     Pad(2) + '"--version and --help are informational in any position: they print and exit 0 without compiling.",' + NL +
     Pad(2) + '"Project path accepts Windows (W:\\...) or WSL (/mnt/w/...) form.",' + NL +
     Pad(2) + '"A pass is status in {ok, hints, warnings} — never infer success from errors:0 alone.",' + NL +
     Pad(2) + '"MSBuild task errors (code MSBnnnn) count as errors, and a failed MSBuild run is never a pass even when no error line is recognized (LOCAL FORK: status build_failed, explained in output_message).",' + NL +
-    Pad(2) + '"LOCAL FORK: a build that runs longer than ' + IntToStr(DEFAULT_TIMEOUT_SECONDS) + ' seconds is killed (status build_failed). Change the limit with MSBUILD_TIMEOUT_SECONDS in delphi-compiler.env or in the environment.",' + NL +
+    Pad(2) + '"LOCAL FORK: a build that runs longer than ' + IntToStr(DEFAULT_TIMEOUT_SECONDS) + ' seconds is killed (status build_failed). Change the limit with MSBUILD_TIMEOUT_SECONDS in AgentBuild.env or in the environment.",' + NL +
     Pad(2) + '"The .dproj PostBuild event runs only after a pass and never in workspace or --test mode (reported as skipped); if it fails, status is postbuild_error."' + NL +
     Pad(1) + '],' + NL +
     Pad(1) + '"exit_codes": {' + NL +
