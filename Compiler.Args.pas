@@ -69,7 +69,7 @@ end;
 
 class function TArgsParser.Parse(out Args: TCompilerArgs; out ErrorMsg: string): Boolean;
 const
-  USAGE = 'Usage: delphi-compiler.exe <project.dproj> [options] (--help lists every option)';
+  USAGE = 'Usage: AgentBuild.exe <project.dproj> [options] (--help lists every option)';
 var
   I: Integer;
   Param, ParamUpper: string;
@@ -445,7 +445,7 @@ begin
   end
   else
   begin
-    // Rung 5 — no slot anchor at all: canonical behaviour, not an error.
+    // Rung 5 — no slot anchor at all: canonical behavior, not an error.
     Args.WorkspaceSource := cwsrcNone;
     // Residue of the pre-v1.12 session guard: an env that is PRESENT but not
     // validatable (orphan root after teardown, non-slot shape, marker that
