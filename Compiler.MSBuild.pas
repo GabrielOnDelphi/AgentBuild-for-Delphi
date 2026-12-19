@@ -34,7 +34,7 @@ class function TMSBuildRunner.GetRSVarsPath: string;
 begin
   Result := Config.RsVarsPath;
   if Result = '' then
-    raise Exception.Create('rsvars.bat path not configured. Set RSVARS_PATH in delphi-compiler.env');
+    raise Exception.Create('rsvars.bat path not configured. Set RSVARS_PATH in AgentBuild.env');
   if not FileExists(Result) then
     raise Exception.Create('rsvars.bat not found at: ' + Result);
 end;
@@ -130,7 +130,7 @@ begin
   if ProdVerProp <> '' then
     ProdVerProp := '/p:ProductVersion=' + ProdVerProp + ' ';
 
-  // LOCAL FORK DIVERGENCE - the only behavioural one. Upstream v1.7 made /t:build
+  // LOCAL FORK DIVERGENCE - the only behavioral one. Upstream v1.7 made /t:build
   // the default because /t:rebuild's Clean step deleted their SHARED canonical
   // package artifacts (W:\DCP\290\*.dcp). We have no shared DCP tree, so that
   // failure cannot happen here, and incremental builds carry a worse risk for us:
