@@ -13,5 +13,10 @@ ToDo/todo.md
 delphi-compiler.drc
 delphi-compiler.exe
 delphi-compiler.env
+AgentBuild.map
+AgentBuild.old.exe
+AgentBuild.drc
+AgentBuild.exe
+AgentBuild.env
 original code.url
 /ToDo
