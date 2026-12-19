@@ -30,9 +30,6 @@ uses
   Winapi.Windows, Winapi.ShellAPI,
   Compiler.Config;
 
-const
-  MSBUILD_TIMEOUT_MS = 300000; // 5 minutes
-
 class function TMSBuildRunner.GetRSVarsPath: string;
 begin
   Result := Config.RsVarsPath;
@@ -235,12 +232,33 @@ var
   SI: TStartupInfo;
   PI: TProcessInformation;
   hReadPipe, hWritePipe: THandle;
-  Buffer: array[0..4095] of Byte;
-  WideBuffer: string;
-  WideLen: Integer;
-  BytesRead: DWORD;
+  hJob: THandle;
   TotalOutput: TStringBuilder;
-  WaitResult: DWORD;
+  StartTick: UInt64;
+  GotData, Finished, TimedOut: Boolean;
+
+  /// Reads one chunk if the pipe holds data. Never blocks: ReadFile alone would wait for ever on a hung build.
+  function ReadChunk: Boolean;
+  var
+    Buffer: array[0..16383] of Byte;
+    WideBuffer: string;
+    WideLen: Integer;
+    BytesAvail, BytesRead: DWORD;
+  begin
+    BytesAvail := 0;
+    BytesRead := 0;
+    Result := PeekNamedPipe(hReadPipe, nil, 0, nil, @BytesAvail, nil) and (BytesAvail > 0)
+      and ReadFile(hReadPipe, Buffer, SizeOf(Buffer), BytesRead, nil) and (BytesRead > 0);
+    if not Result then
+      Exit;
+    // Use explicit OEM codepage conversion to avoid codepage mismatch
+    // when running under WSL (MSBuild outputs OEM-encoded text via pipe)
+    WideLen := MultiByteToWideChar(CP_OEMCP, 0, @Buffer[0], BytesRead, nil, 0);
+    SetLength(WideBuffer, WideLen);
+    MultiByteToWideChar(CP_OEMCP, 0, @Buffer[0], BytesRead, PChar(WideBuffer), WideLen);
+    TotalOutput.Append(WideBuffer);
+  end;
+
 begin
   Result := False;
   Output := '';
@@ -252,10 +270,13 @@ begin
   SA.bInheritHandle := True;
   SA.lpSecurityDescriptor := nil;
 
-  // Create pipe for stdout/stderr
-  if not CreatePipe(hReadPipe, hWritePipe, @SA, 0) then
+  // Create pipe for stdout/stderr (1 MB, so MSBuild rarely waits for us to read)
+  if not CreatePipe(hReadPipe, hWritePipe, @SA, 1024 * 1024) then
     Exit;
 
+  // The job lets a timeout kill the whole tree: the process started below is only cmd.exe,
+  // and TerminateProcess on it would leave MSBuild.exe and the compiler running.
+  hJob := CreateJobObject(PSecurityAttributes(nil), nil);
   try
     // Ensure the read handle is not inherited
     SetHandleInformation(hReadPipe, HANDLE_FLAG_INHERIT, 0);
@@ -271,14 +292,14 @@ begin
 
     FillChar(PI, SizeOf(PI), 0);
 
-    // Create the process
+    // Create the process suspended, so it joins the job before it can start a child
     if not CreateProcess(
       nil,
       PChar(CommandLine),
       nil,
       nil,
       True,
-      CREATE_NO_WINDOW,
+      CREATE_NO_WINDOW or CREATE_SUSPENDED,
       nil,
       nil,
       SI,
@@ -290,38 +311,47 @@ begin
       CloseHandle(hWritePipe);
       hWritePipe := 0;
 
-      // Read output from pipe
+      if (hJob <> 0) and not AssignProcessToJobObject(hJob, PI.hProcess) then
+      begin
+        CloseHandle(hJob);
+        hJob := 0;
+      end;
+      ResumeThread(PI.hThread);
+
       TotalOutput := TStringBuilder.Create;
       try
+        // Read and watch the clock in the same loop: the limit counts from the start of the process
+        StartTick := GetTickCount64;
         repeat
-          if ReadFile(hReadPipe, Buffer, SizeOf(Buffer), BytesRead, nil) and (BytesRead > 0) then
-          begin
-            // Use explicit OEM codepage conversion to avoid codepage mismatch
-            // when running under WSL (MSBuild outputs OEM-encoded text via pipe)
-            WideLen := MultiByteToWideChar(CP_OEMCP, 0, @Buffer[0], BytesRead, nil, 0);
-            SetLength(WideBuffer, WideLen);
-            MultiByteToWideChar(CP_OEMCP, 0, @Buffer[0], BytesRead, PChar(WideBuffer), WideLen);
-            TotalOutput.Append(WideBuffer);
-          end;
-        until BytesRead = 0;
+          GotData := ReadChunk;
+          Finished := not GotData and (WaitForSingleObject(PI.hProcess, 10) = WAIT_OBJECT_0);
+          TimedOut := not Finished and (GetTickCount64 - StartTick >= TimeoutMs);
+        until Finished or TimedOut;
+
+        if TimedOut then
+        begin
+          if hJob <> 0 then
+            TerminateJobObject(hJob, 1)
+          else
+            TerminateProcess(PI.hProcess, 1);
+          WaitForSingleObject(PI.hProcess, 5000);
+        end;
+
+        // What was written between the last read and the end of the process
+        while ReadChunk do;
 
         Output := TotalOutput.ToString;
       finally
         TotalOutput.Free;
       end;
 
-      // Wait for process to finish
-      WaitResult := WaitForSingleObject(PI.hProcess, TimeoutMs);
-      if WaitResult = WAIT_TIMEOUT then
+      if TimedOut then
       begin
-        TerminateProcess(PI.hProcess, 1);
         Output := Output + #13#10 + '[TIMEOUT: Process killed after ' + IntToStr(TimeoutMs div 1000) + ' seconds]';
         ExitCode := -2;
       end
       else
-      begin
         GetExitCodeProcess(PI.hProcess, DWORD(ExitCode));
-      end;
 
       Result := True;
     finally
@@ -329,6 +359,7 @@ begin
       CloseHandle(PI.hThread);
     end;
   finally
+    if hJob <> 0 then CloseHandle(hJob);
     if hReadPipe <> 0 then CloseHandle(hReadPipe);
     if hWritePipe <> 0 then CloseHandle(hWritePipe);
   end;
@@ -340,7 +371,7 @@ var
   CommandLine: string;
 begin
   CommandLine := BuildCommandLine(Args);
-  Result := RunProcess(CommandLine, Output, ExitCode, MSBUILD_TIMEOUT_MS);
+  Result := RunProcess(CommandLine, Output, ExitCode, Cardinal(Config.TimeoutSeconds) * 1000);
 end;
 
 end.
