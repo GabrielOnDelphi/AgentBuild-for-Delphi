@@ -41,7 +41,7 @@ implementation
 
 uses
   System.SysUtils, System.IOUtils, System.Classes, System.RegularExpressions,
-  Compiler.PathUtils, Compiler.Config;
+  Compiler.PathUtils, Compiler.TextCoding, Compiler.Config;
 
 
 class function TProjectInfo.FindDccCommandLine(const MSBuildOutput: string): string;
@@ -555,7 +555,7 @@ begin
     Exit;
 
   try
-    DpkContent := TFile.ReadAllText(DpkPath, TEncoding.UTF8);
+    DpkContent := TTextCoding.ReadSourceFile(DpkPath);
   except
     Exit;
   end;

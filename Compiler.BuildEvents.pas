@@ -20,7 +20,8 @@ implementation
 
 uses
   System.SysUtils, System.IOUtils, System.Classes,
-  System.RegularExpressions, Winapi.Windows;
+  System.RegularExpressions, Winapi.Windows,
+  Compiler.TextCoding;
 
 //------------------------------------------------------------------------------
 class function TBuildEvents.CleanEventValue(const AValue: string): string;
@@ -32,8 +33,20 @@ var
 begin
   Result := EmptyStr;
   LLine := AValue;
-  LLine := StringReplace(LLine, '<![CDATA[', EmptyStr, []);
-  LLine := StringReplace(LLine, ']]>', EmptyStr, []);
+  if Pos('<![CDATA[', LLine) > 0 then
+  begin
+    LLine := StringReplace(LLine, '<![CDATA[', EmptyStr, []);
+    LLine := StringReplace(LLine, ']]>', EmptyStr, []);
+  end
+  else
+  begin
+    // Outside CDATA the XML escapes these characters. '&amp;' goes last, so '&amp;gt;' becomes '&gt;' and not '>'.
+    LLine := StringReplace(LLine, '&lt;', '<', [rfReplaceAll]);
+    LLine := StringReplace(LLine, '&gt;', '>', [rfReplaceAll]);
+    LLine := StringReplace(LLine, '&quot;', '"', [rfReplaceAll]);
+    LLine := StringReplace(LLine, '&apos;', '''', [rfReplaceAll]);
+    LLine := StringReplace(LLine, '&amp;', '&', [rfReplaceAll]);
+  end;
 
   LLines := TStringList.Create();
   LResult := TStringList.Create();
@@ -214,11 +227,11 @@ var
   LWritePipe: THandle;
   LBuffer: array[0..4095] of Byte;
   LBytesRead: DWORD;
-  LOutput: TStringBuilder;
+  LOutput: TBytesStream;
   LWaitResult: DWORD;
   LCmdLine: string;
-  LWideLen: Integer;
-  LWideBuffer: string;
+  CodePage: Cardinal;
+  Encoding: TEncoding;
 begin
   Result.Command := ACommand;
   Result.Output := EmptyStr;
@@ -232,15 +245,22 @@ begin
   // Use PID for uniqueness to avoid collisions under concurrent compilation.
   LTempBat := IncludeTrailingPathDelimiter(AProjectDir) +
     Format('__compilar_event_%d__.bat', [GetCurrentProcessId]);
+  // cmd reads a .bat in the code page of its console, so chcp goes first, and the file is written without a BOM.
+  CodePage := TTextCoding.BatchCodePage(ACommand);
   try
     try
-      TFile.WriteAllText(LTempBat,
-        '@echo off' + #13#10 +
-        '%~d0' + #13#10 +
-        'cd "%~dp0"' + #13#10 +
-        'set PATH=%CD%;%PATH%' + #13#10 +
-        ACommand + #13#10,
-        TEncoding.ASCII);
+      Encoding := TEncoding.GetEncoding(Integer(CodePage));
+      try
+        TFile.WriteAllBytes(LTempBat, Encoding.GetBytes(
+          '@echo off' + #13#10 +
+          'chcp ' + IntToStr(CodePage) + ' >nul' + #13#10 +
+          '%~d0' + #13#10 +
+          'cd "%~dp0"' + #13#10 +
+          'set PATH=%CD%;%PATH%' + #13#10 +
+          ACommand + #13#10));
+      finally
+        FreeAndNil(Encoding);
+      end;
     except
       on E: Exception do
       begin
@@ -288,23 +308,17 @@ begin
         CloseHandle(LWritePipe);
         LWritePipe := 0;
 
-        LOutput := TStringBuilder.Create();
+        LOutput := TBytesStream.Create();
         try
           repeat
             if ReadFile(LReadPipe, LBuffer, SizeOf(LBuffer), LBytesRead, nil) and
                (LBytesRead > 0) then
-            begin
-              LWideLen := MultiByteToWideChar(CP_OEMCP, 0, @LBuffer[0], LBytesRead, nil, 0);
-              SetLength(LWideBuffer, LWideLen);
-              MultiByteToWideChar(CP_OEMCP, 0, @LBuffer[0], LBytesRead,
-                PChar(LWideBuffer), LWideLen);
-              LOutput.Append(LWideBuffer);
-            end;
+              LOutput.WriteBuffer(LBuffer, LBytesRead);
           until LBytesRead = 0;
 
-          Result.Output := System.SysUtils.Trim(LOutput.ToString());
+          Result.Output := System.SysUtils.Trim(TTextCoding.StreamToText(LOutput, CodePage));
         finally
-          LOutput.Free();
+          FreeAndNil(LOutput);
         end;
 
         LWaitResult := WaitForSingleObject(LPI.hProcess, 60000);

@@ -13,6 +13,7 @@ uses
   Compiler.Args in 'Compiler.Args.pas',
   Compiler.Config in 'Compiler.Config.pas',
   Compiler.PathUtils in 'Compiler.PathUtils.pas',
+  Compiler.TextCoding in 'Compiler.TextCoding.pas',
   Compiler.MSBuild in 'Compiler.MSBuild.pas',
   Compiler.Parser in 'Compiler.Parser.pas',
   Compiler.Context in 'Compiler.Context.pas',

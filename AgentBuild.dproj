@@ -200,6 +200,7 @@
         <DCCReference Include="Compiler.Args.pas"/>
         <DCCReference Include="Compiler.Config.pas"/>
         <DCCReference Include="Compiler.PathUtils.pas"/>
+        <DCCReference Include="Compiler.TextCoding.pas"/>
         <DCCReference Include="Compiler.MSBuild.pas"/>
         <DCCReference Include="Compiler.Parser.pas"/>
         <DCCReference Include="Compiler.Context.pas"/>

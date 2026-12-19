@@ -11,7 +11,7 @@ const
   /// Upstream release this build is based on, plus the local fork revision.
   /// The suffix is deliberate: a bare '1.16' could not tell a session whether the
   /// binary in PATH carries the local --property/--define and build_failed additions.
-  COMPILER_VERSION = '1.16+gm.5';
+  COMPILER_VERSION = '1.16+gm.6';
 
   /// --test runs older than this are deleted at the start of the next --test run.
   TEST_SCRATCH_MAX_AGE_DAYS = 1;

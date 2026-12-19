@@ -28,7 +28,7 @@ implementation
 uses
   System.SysUtils, System.IOUtils, System.Classes, System.RegularExpressions,
   Winapi.Windows, Winapi.ShellAPI,
-  Compiler.Config;
+  Compiler.Config, Compiler.TextCoding;
 
 class function TMSBuildRunner.GetRSVarsPath: string;
 begin
@@ -219,9 +219,11 @@ begin
       ExtraProps := ExtraProps + ' /p:"' + UserProp + '"';
 
   // Build the command line
-  // We use cmd /c to run rsvars.bat first, then MSBuild
+  // We use cmd /c to run rsvars.bat first, then MSBuild.
+  // MSBuild writes in the code page of its console. Only UTF-8 (65001) holds every character of a path;
+  // RunProcess decodes the output as UTF-8.
   Result := Format(
-    'cmd.exe /c "call "%s" && MSBuild.exe "%s" /t:%s /p:Config=%s /p:Platform=%s %s/p:PreBuildEvent= /p:PostBuildEvent= /v:normal %s"',
+    'cmd.exe /c "chcp 65001 >nul & call "%s" && MSBuild.exe "%s" /t:%s /p:Config=%s /p:Platform=%s %s/p:PreBuildEvent= /p:PostBuildEvent= /v:normal %s"',
     [RSVars, Args.ProjectPathWin, Target, Args.ConfigStr, Args.PlatformStr, ProdVerProp, ExtraProps]);
 end;
 
@@ -233,7 +235,7 @@ var
   PI: TProcessInformation;
   hReadPipe, hWritePipe: THandle;
   hJob: THandle;
-  TotalOutput: TStringBuilder;
+  TotalOutput: TBytesStream;
   StartTick: UInt64;
   GotData, Finished, TimedOut: Boolean;
 
@@ -241,22 +243,15 @@ var
   function ReadChunk: Boolean;
   var
     Buffer: array[0..16383] of Byte;
-    WideBuffer: string;
-    WideLen: Integer;
     BytesAvail, BytesRead: DWORD;
   begin
     BytesAvail := 0;
     BytesRead := 0;
     Result := PeekNamedPipe(hReadPipe, nil, 0, nil, @BytesAvail, nil) and (BytesAvail > 0)
       and ReadFile(hReadPipe, Buffer, SizeOf(Buffer), BytesRead, nil) and (BytesRead > 0);
-    if not Result then
-      Exit;
-    // Use explicit OEM codepage conversion to avoid codepage mismatch
-    // when running under WSL (MSBuild outputs OEM-encoded text via pipe)
-    WideLen := MultiByteToWideChar(CP_OEMCP, 0, @Buffer[0], BytesRead, nil, 0);
-    SetLength(WideBuffer, WideLen);
-    MultiByteToWideChar(CP_OEMCP, 0, @Buffer[0], BytesRead, PChar(WideBuffer), WideLen);
-    TotalOutput.Append(WideBuffer);
+    // Kept as bytes: a chunk can end in the middle of a character
+    if Result then
+      TotalOutput.WriteBuffer(Buffer, BytesRead);
   end;
 
 begin
@@ -318,7 +313,7 @@ begin
       end;
       ResumeThread(PI.hThread);
 
-      TotalOutput := TStringBuilder.Create;
+      TotalOutput := TBytesStream.Create;
       try
         // Read and watch the clock in the same loop: the limit counts from the start of the process
         StartTick := GetTickCount64;
@@ -340,9 +335,9 @@ begin
         // What was written between the last read and the end of the process
         while ReadChunk do;
 
-        Output := TotalOutput.ToString;
+        Output := TTextCoding.StreamToText(TotalOutput, CP_UTF8);
       finally
-        TotalOutput.Free;
+        FreeAndNil(TotalOutput);
       end;
 
       if TimedOut then
